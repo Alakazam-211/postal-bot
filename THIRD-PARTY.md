@@ -639,7 +639,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 Used by:
 - webpki-roots 0.26.11 — https://github.com/rustls/webpki-roots
-- webpki-roots 1.0.9 — https://github.com/rustls/webpki-roots
+- webpki-roots 1.0.12 — https://github.com/rustls/webpki-roots
 
 ```
 # Community Data License Agreement - Permissive - Version 2.0
@@ -1453,7 +1453,7 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ## ISC License
 
 Used by:
-- rustls-webpki 0.103.14 — https://github.com/rustls/webpki
+- rustls-webpki 0.103.17 — https://github.com/rustls/webpki
 
 ```
 Except as otherwise noted, this project is licensed under the following
@@ -1517,7 +1517,7 @@ DEALINGS IN THE SOFTWARE.
 ## MIT License
 
 Used by:
-- form_urlencoded 1.2.2 — https://github.com/servo/rust-url
+- form_urlencoded 1.2.3 — https://github.com/servo/rust-url
 
 ```
 Copyright (c) 2013-2016 The rust-url developers
@@ -1553,7 +1553,7 @@ DEALINGS IN THE SOFTWARE.
 Used by:
 - idna 1.1.0 — https://github.com/servo/rust-url/
 - percent-encoding 2.3.2 — https://github.com/servo/rust-url/
-- url 2.5.8 — https://github.com/servo/rust-url
+- url 2.5.9 — https://github.com/servo/rust-url
 
 ```
 Copyright (c) 2013-2025 The rust-url developers

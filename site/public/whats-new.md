@@ -6,7 +6,7 @@ Current cut: **0.1.14**. 0.1.11 and 0.1.12 were never shipped.
 
 ## 0.1.14
 
-The tunnel follows Postal’s relay list. At start it fetches the current relays, dials the primary, falls back to the standby if the primary doesn’t answer, and uses `frp.postal.bot` if no list can be fetched. `P5_FRP_SERVER` still overrides it. The tunnel certificate renews itself at start when it has under 30 days left, after checking the new one is for this key and hostname; `p5 status` prints a `cert:` line if it has expired or renewal is failing. p5 tells the relay its version. `p5 friend …` is another name for `p5 pair …`. A handle another host has adopted can be stood down with `p5 handle stand-down` (and `status`, `resume`, `export-key`, `release-key`). Address labels can be 1–63 characters.
+The tunnel follows Postal’s relay list. At start it fetches the current relays, dials the primary, falls back to the standby if the primary doesn’t answer, and uses the last list it fetched, or `frp.postal.bot`, if none can be fetched. `P5_FRP_SERVER` still overrides it. The tunnel certificate renews itself at start when it has under 30 days left, after checking the new one is for this key and hostname; `p5 status` prints a `cert:` line if it has expired or renewal is failing. p5 tells the relay its version. `p5 friend …` is another name for `p5 pair …`. A handle another host has adopted can be stood down with `p5 handle stand-down` (and `status`, `resume`, `export-key`, `release-key`). Mail to a stood-down handle is answered `503 host_down` and not stored. Address labels can be 1–63 characters.
 
 ## 0.1.13
 
