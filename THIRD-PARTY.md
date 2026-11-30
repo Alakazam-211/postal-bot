@@ -4,7 +4,7 @@ Rust crates linked into p5. Generated with cargo-about.
 
 ## Overview
 
-- MIT License (158)
+- MIT License (176)
 - ISC License (23)
 - Unicode License v3 (19)
 - BSD 3-Clause &quot;New&quot; or &quot;Revised&quot; License (4)
@@ -639,7 +639,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 Used by:
 - webpki-roots 0.26.11 — https://github.com/rustls/webpki-roots
-- webpki-roots 1.0.12 — https://github.com/rustls/webpki-roots
+- webpki-roots 1.0.9 — https://github.com/rustls/webpki-roots
 
 ```
 # Community Data License Agreement - Permissive - Version 2.0
@@ -1453,7 +1453,7 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ## ISC License
 
 Used by:
-- rustls-webpki 0.103.17 — https://github.com/rustls/webpki
+- rustls-webpki 0.103.14 — https://github.com/rustls/webpki
 
 ```
 Except as otherwise noted, this project is licensed under the following
@@ -1699,6 +1699,9 @@ DEALINGS IN THE SOFTWARE.
 Used by:
 - bitflags 2.13.1 — https://github.com/bitflags/bitflags
 - log 0.4.33 — https://github.com/rust-lang/log
+- num-bigint 0.4.8 — https://github.com/rust-num/num-bigint
+- num-integer 0.1.47 — https://github.com/rust-num/num-integer
+- num-traits 0.2.19 — https://github.com/rust-num/num-traits
 
 ```
 Copyright (c) 2014 The Rust Project Developers
@@ -1726,6 +1729,35 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+```
+
+## MIT License
+
+Used by:
+- nom 7.1.3 — https://github.com/Geal/nom
+
+```
+Copyright (c) 2014-2019 Geoffroy Couprie
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ```
 
@@ -2275,6 +2307,45 @@ DEALINGS IN THE SOFTWARE.
 ## MIT License
 
 Used by:
+- asn1-rs-derive 0.5.1 — https://github.com/rusticata/asn1-rs.git
+- asn1-rs 0.6.2 — https://github.com/rusticata/asn1-rs.git
+- der-parser 9.0.0 — https://github.com/rusticata/der-parser.git
+- oid-registry 0.7.1 — https://github.com/rusticata/oid-registry.git
+- rusticata-macros 4.1.0 — https://github.com/rusticata/rusticata-macros.git
+- x509-parser 0.16.0 — https://github.com/rusticata/x509-parser.git
+
+```
+Copyright (c) 2017 Pierre Chifflier
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+```
+
+## MIT License
+
+Used by:
 - stable_deref_trait 1.2.1 — https://github.com/storyyeller/stable_deref_trait
 
 ```
@@ -2313,6 +2384,40 @@ Used by:
 
 ```
 Copyright (c) 2017 tokio-jsonrpc developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+```
+
+## MIT License
+
+Used by:
+- autocfg 1.5.1 — https://github.com/cuviper/autocfg
+
+```
+Copyright (c) 2018 Josh Stone
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -3295,6 +3400,7 @@ SOFTWARE.
 
 Used by:
 - time-core 0.1.9 — https://github.com/time-rs/time
+- time-macros 0.2.32 — https://github.com/time-rs/time
 - time 0.3.55 — https://github.com/time-rs/time
 
 ```
@@ -3667,6 +3773,7 @@ SOFTWARE.
 ## MIT License
 
 Used by:
+- asn1-rs-impl 0.2.0 — https://github.com/rusticata/asn1-rs.git
 - r-efi 5.3.0 — https://github.com/r-efi/r-efi
 - r-efi 6.0.0 — https://github.com/r-efi/r-efi
 - rcgen 0.13.2 — https://github.com/rustls/rcgen
@@ -3811,7 +3918,9 @@ Used by:
 - displaydoc 0.2.7 — https://github.com/yaahc/displaydoc
 - fastrand 2.5.0 — https://github.com/smol-rs/fastrand
 - itoa 1.0.18 — https://github.com/dtolnay/itoa
+- lazy_static 1.5.1 — https://github.com/rust-lang-nursery/lazy-static.rs
 - linux-raw-sys 0.12.1 — https://github.com/sunfishcode/linux-raw-sys
+- minimal-lexical 0.2.1 — https://github.com/Alexhuszagh/minimal-lexical
 - once_cell 1.21.4 — https://github.com/matklad/once_cell
 - pin-project-lite 0.2.17 — https://github.com/taiki-e/pin-project-lite
 - proc-macro2 1.0.107 — https://github.com/dtolnay/proc-macro2
@@ -3825,6 +3934,8 @@ Used by:
 - serde_json 1.0.151 — https://github.com/serde-rs/json
 - syn 2.0.119 — https://github.com/dtolnay/syn
 - syn 3.0.3 — https://github.com/dtolnay/syn
+- thiserror-impl 1.0.69 — https://github.com/dtolnay/thiserror
+- thiserror 1.0.69 — https://github.com/dtolnay/thiserror
 - unicode-ident 1.0.24 — https://github.com/dtolnay/unicode-ident
 - wasi 0.11.1+wasi-snapshot-preview1 — https://github.com/bytecodealliance/wasi
 - wasip2 1.0.4+wasi-0.2.12 — https://github.com/bytecodealliance/wasi-rs
@@ -4048,6 +4159,37 @@ The MIT License (MIT)
 
 Copyright (c) 2015 The tiny-http Contributors
 Copyright (c) 2015 The rust-chunked-transfer Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+## MIT License
+
+Used by:
+- data-encoding 2.11.1 — https://github.com/ia0/data-encoding
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2015-2020 Julien Cretin
+Copyright (c) 2017-2020 Google Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
