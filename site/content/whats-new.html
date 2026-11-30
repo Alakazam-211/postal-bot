@@ -264,6 +264,11 @@
     </section>
 
     <article class="rel">
+      <h2>0.1.14</h2>
+      <p class="when">30 Nov 2026</p>
+      <p>The tunnel follows Postal&rsquo;s relay list. At start it fetches the current relays, dials the primary, falls back to the standby if the primary doesn&rsquo;t answer, and uses the last list it fetched, or <code>frp.postal.bot</code>, if none can be fetched. <code>P5_FRP_SERVER</code> still overrides it. The tunnel certificate renews itself at start when it has under 30 days left, after checking the new one is for this key and hostname; <code>p5 status</code> prints a <code>cert:</code> line if it has expired or renewal is failing. p5 tells the relay its version. <code>p5 friend …</code> is another name for <code>p5 pair …</code>. A handle another host has adopted can be stood down with <code>p5 handle stand-down</code> (and <code>status</code>, <code>resume</code>, <code>export-key</code>, <code>release-key</code>). Mail to a stood-down handle is answered <code>503 host_down</code> and not stored. Address labels can be 1–63 characters.</p>
+    </article>
+    <article class="rel">
       <h2>0.1.13</h2>
       <p class="when">20 Nov 2026</p>
       <p>Inbound TLS is rustls 0.23 (ring 0.17). Each connection runs on its own thread, with read and handshake timeouts, so a stalled client cannot hang the listen port. <code>frpc</code> downloads are checksum-pinned to the official v0.61.1 builds. Native p5 tarballs and the four standalone <code>frpc-*.tar.gz</code> files carry frp&rsquo;s Apache-2.0 <code>LICENSE</code> from that tag, byte for byte, as <code>frpc.LICENSE</code>. 0.1.11 and 0.1.12 were tagged and never shipped.</p>
