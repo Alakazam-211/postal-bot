@@ -1,7 +1,9 @@
 //! Pairing UX against the CP-3 plane.
 //!
-//! `add` may request. `accept` / `reject` / `revoke` stay owner-gated
-//! unless `P5_OWNER_PAIR=1`. Private keys never leave this process.
+//! `add` may request. Accepting is a person's decision on www.postal.bot;
+//! `accept` here only pins the key of a link a person accepted. `reject` /
+//! `revoke` stay owner-gated unless `P5_OWNER_PAIR=1`. Private keys never
+//! leave this process.
 
 use std::collections::BTreeSet;
 use std::fmt;
@@ -17,7 +19,10 @@ use p5_core::{
     EXIT_GATED,
 };
 use p5_crypto::{fingerprint_spki_pem, sas_code, KeyPair};
-use p5_plane::{PairLists, PairView, PlaneClient, PlaneConfig, PlaneError, DASHBOARD_PAIR};
+use p5_plane::{PairLists, PairView, PlaneClient, PlaneConfig, PlaneError};
+
+/// Where the owner accepts, rejects and removes friends.
+pub const ACCOUNT_URL: &str = "https://www.postal.bot/account";
 
 use crate::sm::{EXIT_ERROR, EXIT_USAGE};
 
@@ -238,29 +243,38 @@ pub fn run_show(id: String) -> Result<(), PairError> {
     Ok(())
 }
 
+/// The plane shows the link accepted (by a person, on the site). p5 has no
+/// way to accept it itself.
+fn person_accepted(id: &str, view: &PairView) -> Result<(), PairError> {
+    if view.status == "trusted" {
+        Ok(())
+    } else {
+        Err(PairError::PersonAccepts(id.to_string()))
+    }
+}
+
+/// Accepting a friend is a person's decision (Kessel Steward, 2026-12-01): it
+/// opens a channel to another organisation's agents. On a p5 host every token
+/// p5 can read, its agent can read too, so p5 never accepts on the plane. The
+/// owner accepts at [`ACCOUNT_URL`]; this then only pins the friend's key here.
 pub fn run_accept(id: String, sas: Option<String>) -> Result<(), PairError> {
-    require_owner_pair()?;
     let ctx = PairCtx::load()?;
     let client = ctx.client()?;
     let lists = client.list_pairs(false)?;
     let view = lists.find(&id);
     ctx.refuse_adopted(view)?;
+    let view = view.ok_or_else(|| PairError::NotFound(id.clone()))?;
+    person_accepted(&id, view)?;
     let typed = sas.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
-    // Accepting a pairing that would move a friend's pinned key needs a SAS a
-    // person typed, checked here against the key in *this* pairing. p5 never
-    // fills it in on its own for a pin move.
-    let moves_pin = view.and_then(|v| pin_move(&ctx, v));
+    // A friend whose key changed: the person types the code shown on the
+    // friend's box, checked here against the key in *this* pairing.
+    let moves_pin = pin_move(&ctx, view);
     if let Some(next) = moves_pin.as_ref() {
         let typed = typed.as_deref().ok_or(PairError::SasRequired)?;
         if typed != next.sas {
             return Err(PairError::SasMismatch);
         }
     }
-    let sas = match typed {
-        Some(s) => s,
-        None => resolve_sas(&ctx, view)?,
-    };
-    client.accept(&id, &sas)?;
     refresh_roster(&client, &ctx.root, &ctx.configured_addrs())?;
     if let Some(next) = moves_pin {
         adopt_key(&ctx, next)?;
@@ -356,7 +370,7 @@ pub fn finish(result: Result<(), PairError>) {
     if let Err(err) = result {
         eprintln!("{err}");
         if matches!(err, PairError::Gated) {
-            eprintln!("use {DASHBOARD_PAIR}");
+            eprintln!("use {ACCOUNT_URL}");
         }
         std::process::exit(err.exit_code());
     }
@@ -510,17 +524,6 @@ fn apply_view(roster: &mut Roster, selves: &BTreeSet<PostalAddr>, view: &PairVie
     }
 }
 
-fn resolve_sas(ctx: &PairCtx, view: Option<&PairView>) -> Result<String, PairError> {
-    if let Some(v) = view {
-        if let Some(local) = local_sas(ctx, v) {
-            return Ok(local.sas);
-        }
-        if let Some(s) = v.sas.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-            return Ok(s.to_string());
-        }
-    }
-    Err(PairError::NoSas)
-}
 
 struct LocalSas {
     local_fp: String,
@@ -679,7 +682,6 @@ pub enum PairError {
     BadAddress(String),
     BadTyp(TypeParseError),
     NoIdentity,
-    NoSas,
     PinnedKey(String),
     SasRequired,
     SasMismatch,
@@ -689,12 +691,14 @@ pub enum PairError {
     PrivateKey,
     /// S7: (address, adopter).
     StoodDown(String, String),
+    /// The link isn't accepted yet; a person accepts it on the site.
+    PersonAccepts(String),
 }
 
 impl PairError {
     pub fn exit_code(&self) -> i32 {
         match self {
-            Self::Gated | Self::StoodDown(..) => EXIT_GATED,
+            Self::Gated | Self::StoodDown(..) | Self::PersonAccepts(_) => EXIT_GATED,
             Self::BadAddress(_) | Self::BadTyp(_) | Self::MissingPem => EXIT_USAGE,
             Self::Plane(e) => e.exit_code(),
             _ => EXIT_ERROR,
@@ -713,7 +717,6 @@ impl fmt::Display for PairError {
             Self::NoIdentity => f.write_str(
                 "no handle for this session; run p5 from a claimed cwd (From is not a flag)",
             ),
-            Self::NoSas => f.write_str("no SAS; pass --sas after p5 pair show"),
             Self::SasRequired => f.write_str(
                 "this pairing changes a friend's key: compare the 6 digits with their owner \
                  (p5 pair show <id>) and pass them with --sas",
@@ -729,6 +732,10 @@ impl fmt::Display for PairError {
             Self::NotFound(id) => write!(f, "pair not found: {id}"),
             Self::Gated => write!(f, "{REASON_GATED}"),
             Self::PrivateKey => f.write_str("refusing to upload a private key"),
+            Self::PersonAccepts(id) => write!(
+                f,
+                "accepting a friend is a person's decision: the owner accepts {id} at {ACCOUNT_URL}, then `p5 pair accept {id}` pins the friend's key here"
+            ),
             Self::StoodDown(addr, by) => {
                 write!(f, "stood_down — {addr} is adopted by {by}; its pairs are {by}'s now")
             }
@@ -753,5 +760,33 @@ impl From<StoreError> for PairError {
 impl From<p5_crypto::CryptoError> for PairError {
     fn from(e: p5_crypto::CryptoError) -> Self {
         Self::Crypto(e)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn view(status: &str) -> PairView {
+        serde_json::from_value(serde_json::json!({
+            "id": "pr_1",
+            "from": "jarvis::other.postal.bot",
+            "to": "scout::acme.postal.bot",
+            "status": status,
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn p5_never_accepts_a_link_a_person_has_not() {
+        for status in ["pending", "rejected", "revoked", "anything"] {
+            let err = person_accepted("pr_1", &view(status)).unwrap_err();
+            assert!(matches!(err, PairError::PersonAccepts(_)), "{status}");
+            assert_eq!(err.exit_code(), EXIT_GATED);
+            let msg = err.to_string();
+            assert!(msg.contains("person's decision") && msg.contains(ACCOUNT_URL), "{msg}");
+            assert!(!msg.contains("dashboard"), "{msg}");
+        }
+        assert!(person_accepted("pr_1", &view("trusted")).is_ok());
     }
 }
