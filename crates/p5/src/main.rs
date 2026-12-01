@@ -115,8 +115,8 @@ enum Commands {
         #[command(subcommand)]
         action: HandleAction,
     },
-    /// Friends (plane). `add` sends a friend request; accept/reject/revoke
-    /// are owner-gated
+    /// Friends (plane). `add` sends a friend request. A person accepts on
+    /// www.postal.bot; reject/revoke are owner-gated
     #[command(visible_alias = "friend")]
     Pair {
         #[command(subcommand)]

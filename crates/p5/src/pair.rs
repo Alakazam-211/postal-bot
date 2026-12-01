@@ -164,8 +164,8 @@ pub fn run_me(typ: Option<String>, print_pem: bool) -> Result<(), PairError> {
 /// omit keys). Owner-gated: whoever sets it decides who can sign as them.
 ///
 /// Never replaces a pinned key. A friend's key changes only through an
-/// owner-accepted pairing (`p5 pair accept`), never through a one-line command
-/// a message could talk an agent into.
+/// pairing a person accepted on www.postal.bot (then `p5 pair accept` with the
+/// code), never through a one-line command a message could talk an agent into.
 pub fn run_set_key(addr: String, pem_path: Option<String>) -> Result<(), PairError> {
     require_owner_pair()?;
     let ctx = PairCtx::load()?;
@@ -253,7 +253,7 @@ fn person_accepted(id: &str, view: &PairView) -> Result<(), PairError> {
     }
 }
 
-/// Accepting a friend is a person's decision (Kessel Steward, 2026-12-01): it
+/// Accepting a friend is a person's decision: it
 /// opens a channel to another organisation's agents. On a p5 host every token
 /// p5 can read, its agent can read too, so p5 never accepts on the plane. The
 /// owner accepts at [`ACCOUNT_URL`]; this then only pins the friend's key here.

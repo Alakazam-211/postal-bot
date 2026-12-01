@@ -243,9 +243,9 @@ pub const RESERVED_CODES: &[&str] = &[
 ];
 
 /// A partner brand code: 2–16 of `[a-z0-9]`, starting with a letter, not in
-/// [`RESERVED_CODES`] or [`RESERVED_LABELS`]. No hyphen, so a code can't be
-/// mistaken for a label shape. The plane also keeps codes and labels in one
-/// namespace (a code never equals a label); the SDK can't see that registry.
+/// [`RESERVED_CODES`] or [`RESERVED_LABELS`]. Every code is also a valid label
+/// shape, so keeping codes and labels apart (one namespace: a code never
+/// equals a label) is the plane's job; the SDK can't see that registry.
 #[must_use]
 pub fn is_code(c: &str) -> bool {
     let b = c.as_bytes();

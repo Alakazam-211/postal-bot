@@ -322,6 +322,28 @@ mod tests {
     }
 
     #[test]
+    fn brand_code_rule_matches_the_sdk_exactly() {
+        use postal_sdk::address::{is_code, RESERVED_CODES, RESERVED_LABELS};
+        // Every name either list reserves, plus each list here, must agree.
+        let mut names: Vec<String> = RESERVED_CODES
+            .iter()
+            .chain(RESERVED_LABELS.iter())
+            .chain(RESERVED_BRAND_CODES.iter())
+            .map(|s| s.to_string())
+            .collect();
+        names.extend(["xb", "zz9", "ab12", "x", "1b", "x-b", "Xb"].map(String::from));
+        names.push("x".repeat(16));
+        names.push("x".repeat(17));
+        for n in &names {
+            assert_eq!(is_brand_code(n), is_code(n), "{n}");
+        }
+        // And the explicit lists cover the same code-shaped names.
+        for n in RESERVED_BRAND_CODES {
+            assert!(!is_code(n), "p5-core reserves {n}, the SDK doesn't");
+        }
+    }
+
+    #[test]
     fn partner_brand_hosts_parse_in_full() {
         let a = PostalAddr::parse("rae::lab1.xb.postal.bot", None).unwrap();
         assert_eq!(a.host(), "lab1.xb.postal.bot");
