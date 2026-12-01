@@ -164,11 +164,37 @@ fn parse_host(host: &str) -> Result<String, AddrError> {
     let Some(label) = host.strip_suffix(HOST_SUFFIX) else {
         return Err(AddrError::InvalidHost);
     };
-    // Blank / apex / extra dots are permanently unroutable (3-label guard).
-    if !is_base_label(label) {
+    // `label` or, for a partner brand, `label.code`. Blank, apex and any
+    // deeper nesting stay unroutable.
+    let ok = match label.split_once('.') {
+        None => is_base_label(label),
+        Some((l, code)) => is_base_label(l) && is_brand_code(code),
+    };
+    if !ok {
         return Err(AddrError::InvalidHost);
     }
     Ok(host)
+}
+
+/// Codes no partner brand may take. Same list as `postal_sdk::address`
+/// (`RESERVED_CODES` plus its reserved labels).
+const RESERVED_BRAND_CODES: &[&str] = &[
+    "k2", "k5", "postal", "bot", "dev", "test", "example", "invalid", "local", "localhost", "brand",
+    "www", "api", "app", "admin", "dashboard", "account", "billing", "k2c", "connect", "mail", "smtp",
+    "ns1", "ns2", "status", "help", "support", "blog", "docs", "cert", "relay", "edge", "frps", "db",
+    "supabase", "dl", "postalbot", "frp", "acme", "probe",
+];
+
+/// A partner brand code (`label.code.postal.bot`): 2–16 of `[a-z0-9]`,
+/// starting with a letter, not reserved. Same rule as
+/// `postal_sdk::address::is_code`; which codes exist is the plane's registry.
+#[must_use]
+pub fn is_brand_code(code: &str) -> bool {
+    let b = code.as_bytes();
+    (2..=16).contains(&b.len())
+        && b[0].is_ascii_lowercase()
+        && b.iter().all(|&x| x.is_ascii_lowercase() || x.is_ascii_digit())
+        && !RESERVED_BRAND_CODES.contains(&code)
 }
 
 /// DNS 1–63 LDH. Same shape as `postal_sdk::address::is_label`: no `--`,
@@ -293,6 +319,27 @@ mod tests {
             PostalAddr::parse("scout::foo.acme.postal.bot", None).unwrap_err(),
             AddrError::InvalidHost
         );
+    }
+
+    #[test]
+    fn partner_brand_hosts_parse_in_full() {
+        let a = PostalAddr::parse("rae::lab1.xb.postal.bot", None).unwrap();
+        assert_eq!(a.host(), "lab1.xb.postal.bot");
+        assert_eq!(a.to_string(), "rae::lab1.xb.postal.bot");
+        assert_eq!(a.live_base_url(), "https://lab1.xb.postal.bot");
+        // The same label with and without a code are different peers.
+        assert_ne!(a, PostalAddr::parse("rae::lab1.postal.bot", None).unwrap());
+        for bad in [
+            "rae::lab1.b.postal.bot",      // code too short
+            "rae::lab1.x-b.postal.bot",    // hyphen
+            "rae::lab1.1b.postal.bot",     // digit first
+            "rae::lab1.www.postal.bot",    // reserved
+            "rae::lab1.k5.postal.bot",     // reserved
+            "rae::a.b.cd.postal.bot",      // two levels below the label
+            "rae::.xb.postal.bot",
+        ] {
+            assert_eq!(PostalAddr::parse(bad, None).unwrap_err(), AddrError::InvalidHost, "{bad}");
+        }
     }
 
     #[test]
