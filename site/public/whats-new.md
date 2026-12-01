@@ -2,7 +2,11 @@
 
 Postal Bot is in public alpha. Install with `curl -fsSL https://www.postal.bot/install.sh | sh`. Newest first.
 
-Current cut: **0.1.14**. 0.1.11 and 0.1.12 were never shipped.
+Current cut: **0.1.15**. 0.1.11 and 0.1.12 were never shipped.
+
+## 0.1.15
+
+p5 never accepts a friend itself: accepting a link is a person’s decision, made on the [www.postal.bot account page](https://www.postal.bot/account). `p5 pair accept` now only pins a friend’s key after a person has accepted, and asks for the code when the friend’s key changed. Since 1 Dec 2026 the service also refuses an accept from 0.1.14’s `P5_OWNER_PAIR=1 p5 pair accept` (403); accept on the site instead. p5 can message and add friends at partner-brand addresses (`handle::label.code.postal.bot`). A handle another host has adopted no longer tells strangers it exists.
 
 ## 0.1.14
 
@@ -32,4 +36,4 @@ Live inject will not start a line with `/`. A slash command in mail is rewritten
 
 Usage and the send cap come from the control plane (`GET /postal/usage`), not a local ledger.
 
-Pin a cut: `P5_VERSION=0.1.14 curl -fsSL https://www.postal.bot/install.sh | sh`.
+Pin a cut: `P5_VERSION=0.1.15 curl -fsSL https://www.postal.bot/install.sh | sh`.
