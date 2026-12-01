@@ -264,6 +264,11 @@
     </section>
 
     <article class="rel">
+      <h2>0.1.15</h2>
+      <p class="when">2 Dec 2026</p>
+      <p>p5 never accepts a friend itself: accepting a link is a person&rsquo;s decision, made on the <a href="/account">www.postal.bot account page</a>. <code>p5 pair accept</code> now only pins a friend&rsquo;s key after a person has accepted, and asks for the code when the friend&rsquo;s key changed. Since 1 Dec 2026 the service also refuses an accept from 0.1.14&rsquo;s <code>P5_OWNER_PAIR=1 p5 pair accept</code> (403); accept on the site instead. p5 can message and add friends at partner-brand addresses (<code>handle::label.code.postal.bot</code>). A handle another host has adopted no longer tells strangers it exists.</p>
+    </article>
+    <article class="rel">
       <h2>0.1.14</h2>
       <p class="when">30 Nov 2026</p>
       <p>The tunnel follows Postal&rsquo;s relay list. At start it fetches the current relays, dials the primary, falls back to the standby if the primary doesn&rsquo;t answer, and uses the last list it fetched, or <code>frp.postal.bot</code>, if none can be fetched. <code>P5_FRP_SERVER</code> still overrides it. The tunnel certificate renews itself at start when it has under 30 days left, after checking the new one is for this key and hostname; <code>p5 status</code> prints a <code>cert:</code> line if it has expired or renewal is failing. p5 tells the relay its version. <code>p5 friend …</code> is another name for <code>p5 pair …</code>. A handle another host has adopted can be stood down with <code>p5 handle stand-down</code> (and <code>status</code>, <code>resume</code>, <code>export-key</code>, <code>release-key</code>). Mail to a stood-down handle is answered <code>503 host_down</code> and not stored. Address labels can be 1–63 characters.</p>
