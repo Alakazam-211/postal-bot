@@ -72,8 +72,8 @@ pub struct RosterEntry {
     #[serde(default)]
     pub tools: ToolFlags,
     /// A different key the plane reported for an already-pinned friend. Never
-    /// used to verify. Only an owner-accepted pairing for this friend
-    /// (`p5 pair accept`) moves the pin to it.
+    /// used to verify. Only a pairing a person accepted on www.postal.bot,
+    /// then `p5 pair accept` with the code, moves the pin to it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_key: Option<PendingKey>,
 }

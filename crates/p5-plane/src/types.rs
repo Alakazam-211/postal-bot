@@ -39,11 +39,6 @@ pub struct PairAddResponse {
     pub sas: Option<String>,
 }
 
-/// `POST /postal/pair/{id}/accept` body.
-#[derive(Debug, Clone, Serialize)]
-pub struct AcceptRequest {
-    pub sas: String,
-}
 
 /// One pair as returned by `GET /postal/pairs` (CP-3 `PairView`).
 #[derive(Debug, Clone, Deserialize, Serialize)]

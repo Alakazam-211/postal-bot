@@ -5,7 +5,7 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 
 use crate::{
-    AcceptRequest, CheckoutView, DeviceAuth, DevicePollRequest, DeviceStartRequest, DeviceToken,
+    CheckoutView, DeviceAuth, DevicePollRequest, DeviceStartRequest, DeviceToken,
     HoldEnvelope, HoldList, HoldPutResponse, HostList, MeRequest, MeResponse, PairAddRequest,
     PairAddResponse, PairLists, PlaneError, UsageReport,
 };
@@ -77,18 +77,6 @@ impl PlaneClient {
                 public_key_pem: public_key_pem.to_string(),
             }),
         )
-    }
-
-    pub fn accept(&self, id: &str, sas: &str) -> Result<(), PlaneError> {
-        let path = pair_action_path(id, "accept")?;
-        let _: serde_json::Value = self.send_json(
-            "POST",
-            &path,
-            Some(&AcceptRequest {
-                sas: sas.to_string(),
-            }),
-        )?;
-        Ok(())
     }
 
     pub fn reject(&self, id: &str) -> Result<(), PlaneError> {
@@ -473,10 +461,6 @@ mod tests {
     fn pair_id_rejects_path_escape() {
         let c = PlaneClient::new("http://127.0.0.1:1", "k2c_test");
         for id in ["../x", "a/b", "a?b", "a#b", "", "pair/1", "id with space"] {
-            assert!(
-                matches!(c.accept(id, "000000").unwrap_err(), PlaneError::BadPairId),
-                "{id}"
-            );
             assert!(matches!(c.reject(id).unwrap_err(), PlaneError::BadPairId));
             assert!(matches!(c.revoke(id).unwrap_err(), PlaneError::BadPairId));
         }

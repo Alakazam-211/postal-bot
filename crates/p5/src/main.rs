@@ -115,8 +115,8 @@ enum Commands {
         #[command(subcommand)]
         action: HandleAction,
     },
-    /// Friends (plane). `add` sends a friend request; accept/reject/revoke
-    /// are owner-gated
+    /// Friends (plane). `add` sends a friend request. A person accepts on
+    /// www.postal.bot; reject/revoke are owner-gated
     #[command(visible_alias = "friend")]
     Pair {
         #[command(subcommand)]
@@ -252,11 +252,13 @@ enum PairAction {
         /// Pair id
         id: String,
     },
-    /// Accept (owner-gated unless `P5_OWNER_PAIR=1`)
+    /// After the owner accepts on www.postal.bot/account: pin the friend's key
+    /// here. p5 never accepts a friend itself (a person decides)
     Accept {
         /// Pair id
         id: String,
-        /// SAS digits (else computed from local + peer keys)
+        /// The code a person reads off the friend's box, needed only when
+        /// the friend's key changed
         #[arg(long)]
         sas: Option<String>,
     },

@@ -446,27 +446,7 @@ fn pair_list_and_show_sas() {
 }
 
 #[test]
-fn pair_accept_gated_without_owner_flag() {
-    let home = tmp_home();
-    let mock = MockPlane::start();
-    let out = run_home(
-        home.path(),
-        &mock.url,
-        &["pair", "accept", "pair-1"],
-        &[("P5_OWNER_PAIR", "0")],
-    );
-    assert_eq!(out.status.code(), Some(3));
-    let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("gated"));
-    assert!(err.contains("/dashboard?tab=postal"));
-    assert!(
-        mock.requests().is_empty(),
-        "gated accept must not hit the plane"
-    );
-}
-
-#[test]
-fn pair_accept_with_owner_flag() {
+fn p5_never_accepts_a_pending_link_even_with_the_owner_flag() {
     let home = tmp_home();
     let mock = MockPlane::start();
     let peer = KeyPair::generate();
@@ -479,12 +459,40 @@ fn pair_accept_with_owner_flag() {
         PeerType::Turn,
         &peer.public_key_pem(),
     )]);
-    let out = run_home(
-        home.path(),
-        &mock.url,
-        &["pair", "accept", "pair-1", "--sas", "482193"],
-        &[("P5_OWNER_PAIR", "1")],
+    for flag in ["0", "1"] {
+        let out = run_home(
+            home.path(),
+            &mock.url,
+            &["pair", "accept", "pair-1", "--sas", "482193"],
+            &[("P5_OWNER_PAIR", flag)],
+        );
+        assert_eq!(out.status.code(), Some(3), "flag={flag}");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(err.contains("person's decision"), "{err}");
+        assert!(err.contains("https://www.postal.bot/account"), "{err}");
+        assert!(!err.contains("dashboard"), "{err}");
+    }
+    assert!(
+        !mock.requests().iter().any(|r| r.method == "POST"),
+        "p5 must never POST an accept"
     );
+}
+
+#[test]
+fn pair_accept_after_a_person_accepted_pins_without_posting() {
+    let home = tmp_home();
+    let mock = MockPlane::start();
+    let peer = KeyPair::generate();
+    mock.set_inbox(vec![view(
+        "pair-1",
+        "scout::acme.postal.bot",
+        "alice::acme.postal.bot",
+        "trusted",
+        "482193",
+        PeerType::Turn,
+        &peer.public_key_pem(),
+    )]);
+    let out = run_home(home.path(), &mock.url, &["pair", "accept", "pair-1"], &[]);
     assert!(
         out.status.success(),
         "stderr={}",
@@ -492,14 +500,9 @@ fn pair_accept_with_owner_flag() {
     );
     let reqs = mock.requests();
     assert!(
-        reqs.iter()
-            .any(|r| r.method == "POST" && r.path == "/postal/pair/pair-1/accept"),
-        "expected accept POST, got {reqs:?}"
+        !reqs.iter().any(|r| r.path.ends_with("/accept")),
+        "p5 must never POST an accept, got {reqs:?}"
     );
-    let accept = reqs.iter().find(|r| r.path.ends_with("/accept")).unwrap();
-    let v: serde_json::Value = serde_json::from_str(&accept.body).unwrap();
-    assert_eq!(v["sas"], "482193");
-    assert!(!accept.body.contains("PRIVATE"));
 }
 
 #[test]
@@ -731,7 +734,7 @@ fn plane_key_change_waits_for_owner() {
         "pair-k2",
         "scout::acme.postal.bot",
         "alice::acme.postal.bot",
-        "pending",
+        "trusted",
         &real_sas,
         PeerType::Session,
         &swapped.public_key_pem(),
@@ -747,7 +750,7 @@ fn plane_key_change_waits_for_owner() {
     assert_eq!(row.public_key_pem, pinned.public_key_pem(), "pin unchanged after refusals");
     assert!(
         !mock.requests().iter().any(|r| r.path.ends_with("/accept")),
-        "refused accepts must not reach the plane"
+        "p5 never POSTs an accept"
     );
     let out = run_home(
         home.path(),
@@ -792,7 +795,7 @@ fn accept_without_key_in_view_does_not_adopt_stale_pending() {
         "pair-n",
         "scout::acme.postal.bot",
         "alice::acme.postal.bot",
-        "pending",
+        "trusted",
         Some("123456"),
         Some(PeerType::Session),
         None,

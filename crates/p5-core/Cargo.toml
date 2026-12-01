@@ -13,4 +13,5 @@ serde_json.workspace = true
 ulid = { version = "1", features = ["rand"] }
 
 [dev-dependencies]
+postal-sdk = { path = "../postal-sdk" }
 tempfile = "3"

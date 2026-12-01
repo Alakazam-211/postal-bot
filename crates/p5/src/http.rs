@@ -295,19 +295,6 @@ fn handle_msg(state: &AgentState, headers: &[(String, String)], body: &[u8]) -> 
             return HttpOut::json(400, json!({"error":"bad_address","hint": err.to_string()}));
         }
     };
-    // S7: before any proof check or plane call. The sender holds and the
-    // adopter pulls it from hold.
-    if ctx.adopted.is_stood_down(&to) {
-        return HttpOut::json(
-            503,
-            json!({
-                "already": false,
-                "status": "failed",
-                "reason": REASON_HOST_DOWN,
-                "hint": "this handle is adopted by another host; hold it",
-            }),
-        );
-    }
     if auth == MsgAuth::Proof {
         if let Err(out) = verify_pairing_proof(&ctx, headers, body, &from) {
             // Website Accept only writes the plane. CLI accept also
@@ -327,6 +314,20 @@ fn handle_msg(state: &AgentState, headers: &[(String, String)], body: &[u8]) -> 
                 return out;
             }
         }
+    }
+    // S7: only after the proof check, so a stranger can't learn that a
+    // handle exists and is stood down (they get the same refusal as for any
+    // handle). A friend is told to hold; the adopter pulls it from hold.
+    if ctx.adopted.is_stood_down(&to) {
+        return HttpOut::json(
+            503,
+            json!({
+                "already": false,
+                "status": "failed",
+                "reason": REASON_HOST_DOWN,
+                "hint": "this handle is adopted by another host; hold it",
+            }),
+        );
     }
     let mode = match parsed.mode.parse::<DeliveryMode>() {
         Ok(m) => m,
@@ -1112,6 +1113,36 @@ mod tests {
         let item = Mailbox::new(tmp.path()).read_inbox(SAMPLE_ID).unwrap();
         assert_eq!(item.body, "hello scout");
         assert_eq!(item.from, addr("jarvis::other.postal.bot"));
+    }
+
+    #[test]
+    fn a_stranger_cannot_tell_a_stood_down_handle_exists() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = state_with_home(tmp.path(), None);
+        let body = sample_msg(SAMPLE_ID);
+        let stranger = KeyPair::generate();
+        let headers = proof_headers(&stranger, &body, SAMPLE_ID);
+        let before = handle_http(&state, "POST", "/p5/msg", &headers, &body);
+        let mut adopted = p5_core::Adopted::default();
+        adopted.handles.insert(
+            "scout::acme.postal.bot".into(),
+            p5_core::StandDown { by: "k2".into(), since: 1, key_exported_at: None },
+        );
+        adopted.save(tmp.path()).unwrap();
+        let state = state_with_home(tmp.path(), None);
+        let after = handle_http(&state, "POST", "/p5/msg", &headers, &body);
+        // Same answer as for a handle that isn't stood down.
+        assert_eq!((after.status, &after.body), (before.status, &before.body));
+        assert_eq!(after.status, 401, "{}", after.body);
+        // A friend is told to hold.
+        let friend = KeyPair::generate();
+        save_trusted_peer(tmp.path(), "jarvis::other.postal.bot", &friend);
+        let state = state_with_home(tmp.path(), None);
+        let ok = proof_headers(&friend, &body, SAMPLE_ID);
+        let out = handle_http(&state, "POST", "/p5/msg", &ok, &body);
+        assert_eq!(out.status, 503, "{}", out.body);
+        let v: Value = serde_json::from_str(&out.body).unwrap();
+        assert_eq!(v["reason"], "host_down");
     }
 
     #[test]

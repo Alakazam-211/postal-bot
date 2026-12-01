@@ -162,6 +162,6 @@ info "requesting pair with $PEER (owner must accept on /dashboard?tab=postal)"
 p5 pair add "$PEER" --typ "$TYP"
 p5 pair list || true
 
-info "done. Report pair id + SAS to the human. Do not p5 pair accept (owner-gated)."
+info "done. Report pair id + SAS to the human. The human accepts on https://www.postal.bot/account; p5 cannot accept."
 info "next: enroll tunnel (P5_TUNNEL=1 P5_TUNNEL_LABEL=grokbot p5 agent run) so https://$HOST/health is p5."
 info "health for inbound turns: GET ${P5_TURN_HEALTH:-http://127.0.0.1:1340/health} (loopback only)."

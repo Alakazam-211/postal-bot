@@ -60,16 +60,24 @@ pub const RESERVED_LABELS: &[&str] = &[
 pub struct Address {
     handle: String,
     label: String,
+    /// A partner brand's code (`handle::label.code.postal.bot`); `None` for a
+    /// plain server (`handle::label.postal.bot`).
+    code: Option<String>,
 }
 
 impl Address {
-    /// Parse `handle::label.postal.bot`.
+    /// Parse `handle::label.postal.bot` or, for a partner brand,
+    /// `handle::label.code.postal.bot`.
     ///
     /// - handle: 1–64 of `[a-z0-9_-]`, starting with `[a-z0-9]`;
     /// - label: DNS 1–63 of `[a-z0-9-]`, starting and ending with `[a-z0-9]`,
     ///   no `--`, not all digits, not `turn-…` (see [`is_label`]);
     ///   hostname claim also uses [`is_claimable_label`] / [`RESERVED_LABELS`];
-    /// - exactly one `::`, and the host is exactly `<label>.postal.bot`.
+    /// - code (partner brands only): 2–16 of `[a-z0-9]`, starting with a
+    ///   letter, not reserved (see [`is_code`]). Which codes exist is the
+    ///   plane's registry; the SDK only checks the shape;
+    /// - exactly one `::`, and the host is exactly `<label>.postal.bot` or
+    ///   `<label>.<code>.postal.bot`.
     ///
     /// # Errors
     /// [`AddressError`] for anything else, including uppercase, whitespace,
@@ -79,16 +87,22 @@ impl Address {
         if !is_handle(handle) {
             return Err(AddressError::Handle);
         }
-        let label = host
+        let rest = host
             .strip_suffix(ZONE)
             .and_then(|l| l.strip_suffix('.'))
             .ok_or(AddressError::Host)?;
+        let (label, code) = match rest.split_once('.') {
+            None => (rest, None),
+            Some((label, code)) if is_code(code) => (label, Some(code)),
+            Some(_) => return Err(AddressError::Host),
+        };
         if !is_label(label) {
             return Err(AddressError::Host);
         }
         Ok(Self {
             handle: handle.to_string(),
             label: label.to_string(),
+            code: code.map(str::to_string),
         })
     }
 
@@ -98,6 +112,14 @@ impl Address {
     /// [`AddressError::Handle`] or [`AddressError::Host`].
     pub fn new(handle: &str, label: &str) -> Result<Self, AddressError> {
         Self::parse(&format!("{handle}::{label}.{ZONE}"))
+    }
+
+    /// Build a partner-brand address `handle::label.code.postal.bot`.
+    ///
+    /// # Errors
+    /// [`AddressError::Handle`] or [`AddressError::Host`].
+    pub fn with_code(handle: &str, label: &str, code: &str) -> Result<Self, AddressError> {
+        Self::parse(&format!("{handle}::{label}.{code}.{ZONE}"))
     }
 
     /// `scout` in `scout::acme.postal.bot`.
@@ -112,16 +134,27 @@ impl Address {
         &self.label
     }
 
-    /// `acme.postal.bot`, where live delivery goes (`https://<host>`).
+    /// The partner brand's code, if any: `xb` in `scout::acme.xb.postal.bot`.
+    #[must_use]
+    pub fn code(&self) -> Option<&str> {
+        self.code.as_deref()
+    }
+
+    /// `acme.postal.bot` or `acme.xb.postal.bot`, where live delivery goes
+    /// (`https://<host>`). Show people the full address ([`Display`]), never
+    /// the label alone: the code is part of who it is.
     #[must_use]
     pub fn host(&self) -> String {
-        format!("{}.{ZONE}", self.label)
+        match &self.code {
+            Some(c) => format!("{}.{c}.{ZONE}", self.label),
+            None => format!("{}.{ZONE}", self.label),
+        }
     }
 }
 
 impl fmt::Display for Address {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}::{}.{ZONE}", self.handle, self.label)
+        write!(f, "{}::{}", self.handle, self.host())
     }
 }
 
@@ -161,7 +194,9 @@ impl fmt::Display for AddressError {
         f.write_str(match self {
             Self::Separator => "address must be handle::label.postal.bot",
             Self::Handle => "handle must be 1-64 of a-z 0-9 _ -, starting a-z or 0-9",
-            Self::Host => "host must be <label>.postal.bot (DNS label 1-63)",
+            Self::Host => {
+                "host must be <label>.postal.bot or <label>.<code>.postal.bot (label: DNS 1-63; code: 2-16 a-z 0-9, starting a-z)"
+            }
         })
     }
 }
@@ -202,6 +237,25 @@ pub fn is_label(l: &str) -> bool {
     !l.starts_with(TURN_PREFIX)
 }
 
+/// Codes no partner brand may take, besides every [`RESERVED_LABELS`] name.
+pub const RESERVED_CODES: &[&str] = &[
+    "k2", "k5", "postal", "bot", "dev", "test", "example", "invalid", "local", "localhost", "brand",
+];
+
+/// A partner brand code: 2–16 of `[a-z0-9]`, starting with a letter, not in
+/// [`RESERVED_CODES`] or [`RESERVED_LABELS`]. Every code is also a valid label
+/// shape, so keeping codes and labels apart (one namespace: a code never
+/// equals a label) is the plane's job; the SDK can't see that registry.
+#[must_use]
+pub fn is_code(c: &str) -> bool {
+    let b = c.as_bytes();
+    (2..=16).contains(&b.len())
+        && b[0].is_ascii_lowercase()
+        && b.iter().all(|&x| x.is_ascii_lowercase() || x.is_ascii_digit())
+        && !RESERVED_CODES.contains(&c)
+        && !RESERVED_LABELS.contains(&c)
+}
+
 /// Plane reserved names. Copied from k2-dev-web `RESERVED_LABELS` (`af91dee`).
 #[must_use]
 pub fn is_reserved_label(l: &str) -> bool {
@@ -238,6 +292,41 @@ mod tests {
         let a = Address::parse("scout::acme.postal.bot").unwrap();
         assert_eq!((a.handle(), a.label()), ("scout", "acme"));
         assert_eq!(a.host(), "acme.postal.bot");
+    }
+
+    #[test]
+    fn partner_code_addresses() {
+        let a = Address::parse("rae::lab1.xb.postal.bot").unwrap();
+        assert_eq!((a.handle(), a.label(), a.code()), ("rae", "lab1", Some("xb")));
+        assert_eq!(a.host(), "lab1.xb.postal.bot");
+        assert_eq!(a.to_string(), "rae::lab1.xb.postal.bot");
+        assert_eq!(Address::with_code("rae", "lab1", "xb").unwrap(), a);
+        let json = serde_json::to_string(&a).unwrap();
+        assert_eq!(json, "\"rae::lab1.xb.postal.bot\"");
+        assert_eq!(serde_json::from_str::<Address>(&json).unwrap(), a);
+        // The same label with and without a code are different addresses,
+        // and both always print in full.
+        let plain = Address::parse("rae::lab1.postal.bot").unwrap();
+        assert_ne!(plain, a);
+        assert_eq!(plain.code(), None);
+        assert!(a.to_string().contains(".xb."));
+        for s in [
+            "rae::lab1.b.postal.bot",          // code too short
+            "rae::lab1.x-b.postal.bot",        // hyphen
+            "rae::lab1.1b.postal.bot",         // starts with a digit
+            "rae::lab1.xB.postal.bot",         // uppercase
+            "rae::lab1.www.postal.bot",        // reserved label as code
+            "rae::lab1.k5.postal.bot",         // reserved code
+            "rae::lab1.postal.postal.bot",     // reserved code
+            "rae::a.b.c.postal.bot",           // two levels below the label
+            "rae::.xb.postal.bot",             // empty label
+            "rae::lab1..postal.bot",           // empty code
+            &format!("rae::lab1.{}.postal.bot", "x".repeat(17)),
+        ] {
+            assert!(Address::parse(s).is_err(), "{s:?}");
+        }
+        assert!(is_code("xb") && is_code(&"x".repeat(16)) && is_code("ab12"));
+        assert!(!is_code("x") && !is_code("cert") && !is_code("k2"));
     }
 
     #[test]

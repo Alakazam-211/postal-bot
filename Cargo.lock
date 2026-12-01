@@ -851,6 +851,7 @@ dependencies = [
 name = "p5-core"
 version = "0.1.0"
 dependencies = [
+ "postal-sdk",
  "serde",
  "serde_json",
  "tempfile",
