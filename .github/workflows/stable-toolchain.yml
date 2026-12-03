@@ -1,0 +1,16 @@
+# Pinned stable rustc for RUSTSEC-2026-0620: dalek 4.x AVX-512 is
+# compiled only on nightly. No rustc install; the script reads the pin.
+name: stable-toolchain
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: pinned stable, no dalek AVX-512 cfg
+        run: ./scripts/check-stable-toolchain.sh

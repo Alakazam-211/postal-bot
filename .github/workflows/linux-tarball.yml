@@ -14,6 +14,7 @@ on:
       - "install/**"
       - "harness/**"
       - "scripts/**"
+      - "rust-toolchain.toml"
       - ".github/workflows/linux-tarball.yml"
 
 jobs:
@@ -32,6 +33,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+      - name: pinned stable, no dalek AVX-512 cfg
+        run: ./scripts/check-stable-toolchain.sh
       - name: pack native tarball
         run: ./install/pack-release.sh
       - name: upload p5 tarball

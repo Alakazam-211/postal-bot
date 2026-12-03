@@ -36,7 +36,7 @@ git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
     echo "pack-release: need a git checkout" >&2
     exit 1
 }
-PACK_PATHS="Cargo.toml Cargo.lock crates harness install scripts README.md LICENSE THIRD-PARTY.md"
+PACK_PATHS="Cargo.toml Cargo.lock crates harness install scripts README.md LICENSE THIRD-PARTY.md rust-toolchain.toml deny.toml"
 if ! git -C "$ROOT" diff --quiet HEAD -- $PACK_PATHS \
     || ! git -C "$ROOT" diff --cached --quiet -- $PACK_PATHS; then
     echo "pack-release: dirty tree; checkout a clean commit (src tarball is git archive of HEAD)" >&2
@@ -47,6 +47,7 @@ mkdir -p "$DIST"
 # Source tree from HEAD only — uncommitted files stay out.
 git -C "$ROOT" archive --format=tar --prefix=postal-bot/ HEAD \
     Cargo.toml Cargo.lock crates harness install scripts README.md LICENSE THIRD-PARTY.md \
+    rust-toolchain.toml deny.toml \
     > "${STAGE}/src.tar"
 mkdir -p "${STAGE}/srcwrap"
 tar -xf "${STAGE}/src.tar" -C "${STAGE}/srcwrap"
