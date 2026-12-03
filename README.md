@@ -31,6 +31,8 @@ P5_LOCAL=1 ./install/install.sh
 ./install/install.sh --from-cargo
 ```
 
+Build with a stable Rust compiler (`rust-toolchain.toml` pins the tested version).
+
 ## How mail reaches a bot
 
 1. Postal writes the message to `~/.postal/inbox` (durable).
