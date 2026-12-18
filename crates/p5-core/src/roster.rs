@@ -88,7 +88,9 @@ pub struct PendingKey {
 /// What [`Roster::merge_peer`] did with the plane's key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyMerge {
-    /// No row (unknown typ).
+    /// No row (unknown typ), or a row from another pairing of a peer that
+    /// is already trusted under a different pairing id (see
+    /// [`Roster::merge_peer`]).
     Skipped,
     /// Pinned key unchanged, or first key pinned.
     Kept,
@@ -140,6 +142,16 @@ impl Roster {
         pair_id: String,
     ) -> KeyMerge {
         let existing = self.entries.get(&addr).cloned();
+        // Two pairings can exist between the same two addresses (crossed
+        // requests). Once one is trusted, rows from any other pairing id can
+        // only replace it by being trusted themselves (a person accepted a
+        // newer pairing). A pending, rejected or revoked leftover never
+        // touches the trusted entry, whatever order the plane lists rows in.
+        if let Some(e) = &existing {
+            if e.trust == Trust::Trusted && e.pair_id != pair_id && trust != Trust::Trusted {
+                return KeyMerge::Skipped;
+            }
+        }
         let typ = match typ.or_else(|| existing.as_ref().map(|e| e.typ)) {
             Some(t) => t,
             None => return KeyMerge::Skipped,
@@ -433,6 +445,75 @@ mod tests {
         assert_eq!(e.trust, Trust::Trusted);
         assert_eq!(e.fingerprint, "fp");
         assert_eq!(e.public_key_pem, "pem");
+    }
+
+    #[test]
+    fn a_leftover_pairing_never_overrides_the_trusted_one() {
+        for leftover in [Trust::Pending, Trust::Rejected, Trust::Revoked, Trust::Blocked, Trust::None] {
+            for trusted_first in [true, false] {
+                let mut roster = Roster::new();
+                let key = addr("scout::acme.postal.bot");
+                let trusted = |r: &mut Roster| {
+                    r.merge_peer(
+                        key.clone(),
+                        Some(PeerType::Turn),
+                        Some("fp".into()),
+                        Some("pem".into()),
+                        Trust::Trusted,
+                        "p1".into(),
+                    )
+                };
+                let other = |r: &mut Roster| {
+                    r.merge_peer(
+                        key.clone(),
+                        Some(PeerType::Turn),
+                        Some("fp".into()),
+                        Some("pem".into()),
+                        leftover,
+                        "p2".into(),
+                    )
+                };
+                if trusted_first {
+                    trusted(&mut roster);
+                    assert_eq!(other(&mut roster), KeyMerge::Skipped);
+                } else {
+                    other(&mut roster);
+                    trusted(&mut roster);
+                }
+                let e = roster.get(&key).unwrap();
+                assert_eq!(
+                    (e.trust, e.pair_id.as_str()),
+                    (Trust::Trusted, "p1"),
+                    "{leftover:?} {trusted_first}"
+                );
+                // Another sync in the same order changes nothing.
+                other(&mut roster);
+                let e = roster.get(&key).unwrap();
+                assert_eq!((e.trust, e.pair_id.as_str()), (Trust::Trusted, "p1"));
+            }
+        }
+    }
+
+    #[test]
+    fn the_trusted_pairing_itself_can_still_be_revoked_or_replaced() {
+        let mut roster = Roster::new();
+        let key = addr("scout::acme.postal.bot");
+        let m = |r: &mut Roster, t: Trust, id: &str| {
+            r.merge_peer(key.clone(), Some(PeerType::Turn), None, None, t, id.into())
+        };
+        m(&mut roster, Trust::Trusted, "p1");
+        m(&mut roster, Trust::Revoked, "p1");
+        assert_eq!(roster.get(&key).unwrap().trust, Trust::Revoked, "same id applies");
+        m(&mut roster, Trust::Pending, "p2");
+        assert_eq!(roster.get(&key).unwrap().pair_id, "p2", "not trusted: any row applies");
+        m(&mut roster, Trust::Trusted, "p2");
+        m(&mut roster, Trust::Trusted, "p3");
+        let e = roster.get(&key).unwrap();
+        assert_eq!(
+            (e.trust, e.pair_id.as_str()),
+            (Trust::Trusted, "p3"),
+            "a newer accepted pairing replaces"
+        );
     }
 
     #[cfg(unix)]
