@@ -487,11 +487,21 @@ fn sync_roster(
     for p in &lists.inbox {
         apply_view(&mut roster, &selves, p, Trust::Pending);
     }
+    // Blocks last, so a block wins this sync whatever order the plane
+    // lists rows in (a trusted row from another pairing can't overwrite it).
+    let mut blocks = Vec::new();
     for p in &lists.friends {
         let Some(trust) = Trust::from_pair_status(&p.status) else {
             continue;
         };
+        if trust == Trust::Blocked {
+            blocks.push(p);
+            continue;
+        }
         apply_view(&mut roster, &selves, p, trust);
+    }
+    for p in blocks {
+        apply_view(&mut roster, &selves, p, Trust::Blocked);
     }
     roster.save(root)
 }
@@ -788,5 +798,30 @@ mod tests {
             assert!(!msg.contains("dashboard"), "{msg}");
         }
         assert!(person_accepted("pr_1", &view("trusted")).is_ok());
+    }
+
+    #[test]
+    fn a_block_wins_the_sync_whatever_the_list_order() {
+        let row = |id: &str, status: &str| -> PairView {
+            serde_json::from_value(serde_json::json!({
+                "id": id,
+                "from": "jarvis::other.postal.bot",
+                "to": "scout::acme.postal.bot",
+                "fromTyp": "turn",
+                "status": status,
+            }))
+            .unwrap()
+        };
+        let me: PostalAddr = "scout::acme.postal.bot".parse().unwrap();
+        let peer: PostalAddr = "jarvis::other.postal.bot".parse().unwrap();
+        for blocked_first in [true, false] {
+            let dir = tempfile::tempdir().unwrap();
+            let (b, t) = (row("p2", "blocked"), row("p1", "trusted"));
+            let friends = if blocked_first { vec![b, t] } else { vec![t, b] };
+            let lists = PairLists { inbox: vec![], friends, sent: vec![] };
+            sync_roster(dir.path(), &lists, std::slice::from_ref(&me)).unwrap();
+            let roster = Roster::load(dir.path()).unwrap();
+            assert_eq!(roster.get(&peer).unwrap().trust, Trust::Blocked, "blocked_first={blocked_first}");
+        }
     }
 }
