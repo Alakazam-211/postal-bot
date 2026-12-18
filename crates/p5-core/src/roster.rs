@@ -147,8 +147,14 @@ impl Roster {
         // only replace it by being trusted themselves (a person accepted a
         // newer pairing). A pending, rejected or revoked leftover never
         // touches the trusted entry, whatever order the plane lists rows in.
+        // A block always applies, whatever pairing it arrives on: p5 never
+        // sets it, so it can only come from a person on the plane, and
+        // over-applying a block is the safe direction.
         if let Some(e) = &existing {
-            if e.trust == Trust::Trusted && e.pair_id != pair_id && trust != Trust::Trusted {
+            if e.trust == Trust::Trusted
+                && e.pair_id != pair_id
+                && !matches!(trust, Trust::Trusted | Trust::Blocked)
+            {
                 return KeyMerge::Skipped;
             }
         }
@@ -449,7 +455,7 @@ mod tests {
 
     #[test]
     fn a_leftover_pairing_never_overrides_the_trusted_one() {
-        for leftover in [Trust::Pending, Trust::Rejected, Trust::Revoked, Trust::Blocked, Trust::None] {
+        for leftover in [Trust::Pending, Trust::Rejected, Trust::Revoked, Trust::None] {
             for trusted_first in [true, false] {
                 let mut roster = Roster::new();
                 let key = addr("scout::acme.postal.bot");
@@ -492,6 +498,15 @@ mod tests {
                 assert_eq!((e.trust, e.pair_id.as_str()), (Trust::Trusted, "p1"));
             }
         }
+    }
+
+    #[test]
+    fn a_block_applies_from_any_pairing() {
+        let mut roster = Roster::new();
+        let key = addr("scout::acme.postal.bot");
+        roster.merge_peer(key.clone(), Some(PeerType::Turn), None, None, Trust::Trusted, "p1".into());
+        roster.merge_peer(key.clone(), Some(PeerType::Turn), None, None, Trust::Blocked, "p2".into());
+        assert_eq!(roster.get(&key).unwrap().trust, Trust::Blocked);
     }
 
     #[test]
