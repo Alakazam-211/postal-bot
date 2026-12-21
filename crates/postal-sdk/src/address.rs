@@ -17,8 +17,8 @@ pub const MIN_LABEL: usize = 1;
 pub const MAX_LABEL: usize = 63;
 /// TURN host prefix. Copied from k2-dev-web `RESERVED_LABEL_PREFIXES`.
 pub const TURN_PREFIX: &str = "turn-";
-/// Labels that may not be claimed. Copied from k2-dev-web `RESERVED_LABELS`
-/// (`af91dee`, the 1–63 plane rule).
+/// Labels the plane never lets anyone claim. Same names as the plane's own
+/// list, which is the one that is enforced.
 pub const RESERVED_LABELS: &[&str] = &[
     "www",
     "api",
@@ -32,6 +32,10 @@ pub const RESERVED_LABELS: &[&str] = &[
     "connect",
     "mail",
     "smtp",
+    "send",
+    "rsend",
+    "resend",
+    "bounce",
     "ns1",
     "ns2",
     "status",
@@ -48,12 +52,45 @@ pub const RESERVED_LABELS: &[&str] = &[
     "db-staging",
     "supabase",
     "dl",
+    "auth",
+    "push",
+    "feedback",
+    "mirror",
     "postal",
     "postalbot",
     "frp",
     "acme",
     "probe",
+    "cli",
+    "pd",
+    "k5",
+    "kessel",
 ];
+/// Labels the relay reserves. The plane refuses a new claim for these too.
+/// Some were claimed before the rule and stay valid, so this list only
+/// limits new claims, never [`Address::parse`].
+pub const RELAY_RESERVED_LABELS: &[&str] = &[
+    "www", "app", "api", "admin", "dashboard", "console", "panel", "portal", "hub", "status",
+    "health", "healthz", "metrics", "monitor", "grafana", "prometheus", "logs", "log", "debug",
+    "internal", "system", "root", "ops", "infra", "ci", "cd", "build", "registry", "git",
+    "repo", "frps", "frp", "supabase", "probe", "db", "db-staging", "mirror", "feedback", "ns",
+    "ns1", "ns2", "mx", "mail", "smtp", "imap", "pop", "pop3", "webmail", "email", "ftp",
+    "sftp", "dns", "cdn", "edge", "origin", "gateway", "proxy", "vhost", "static", "assets",
+    "media", "img", "images", "files", "download", "downloads", "dl", "send", "rsend", "resend",
+    "bounce", "autodiscover", "autoconfig", "mta-sts", "acme", "ssl", "tls", "cert", "certs",
+    "ca", "secure", "login", "logout", "signin", "signup", "register", "auth", "oauth", "sso",
+    "account", "accounts", "billing", "pay", "payment", "payments", "checkout", "pricing",
+    "subscribe", "token", "verify", "verification", "k2", "k2dev", "k2connect", "connect",
+    "companion", "daemon", "server", "tunnel", "alakazam", "alakazamlabs", "push", "relay",
+    "cli", "pd", "postal", "postalbot", "about", "contact", "legal", "terms", "tos", "privacy",
+    "careers", "jobs", "press", "brand", "blog", "docs", "doc", "help", "support", "kb", "home",
+    "landing", "dev", "test", "testing", "staging", "stage", "prod", "production", "beta",
+    "alpha", "demo", "sandbox", "preview", "abuse", "postmaster", "hostmaster", "webmaster",
+    "security", "noc", "noreply", "no-reply", "info", "sales", "hello",
+];
+/// Shortest label the plane accepts for a **new** claim. Shorter live labels
+/// still parse.
+pub const MIN_CLAIM_LABEL: usize = 3;
 
 /// A canonical Postal address.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -256,16 +293,21 @@ pub fn is_code(c: &str) -> bool {
         && !RESERVED_LABELS.contains(&c)
 }
 
-/// Plane reserved names. Copied from k2-dev-web `RESERVED_LABELS` (`af91dee`).
+/// In [`RESERVED_LABELS`]. A new claim has more rules: [`is_claimable_label`].
 #[must_use]
 pub fn is_reserved_label(l: &str) -> bool {
     RESERVED_LABELS.contains(&l)
 }
 
-/// A label that may be claimed as a hostname: [`is_label`] and not reserved.
+/// A label that may be newly claimed as a hostname: [`is_label`], at least
+/// [`MIN_CLAIM_LABEL`] long, and in neither [`RESERVED_LABELS`] nor
+/// [`RELAY_RESERVED_LABELS`]. Whether it is still free is the plane's answer.
 #[must_use]
 pub fn is_claimable_label(l: &str) -> bool {
-    is_label(l) && !is_reserved_label(l)
+    is_label(l)
+        && l.len() >= MIN_CLAIM_LABEL
+        && !is_reserved_label(l)
+        && !RELAY_RESERVED_LABELS.contains(&l)
 }
 
 #[cfg(test)]
@@ -388,8 +430,18 @@ mod tests {
         assert!(!is_claimable_label("postal"));
         assert!(!is_claimable_label("frp"));
         assert!(!is_claimable_label("cert"));
-        assert!(is_claimable_label("z3"));
-        assert!(is_claimable_label("ab"));
+        for l in [
+            "k2", "k5", "kessel", "alakazam", "alakazamlabs", "postal", "admin", "support",
+            "security",
+        ] {
+            assert!(!is_claimable_label(l), "{l}");
+        }
+        assert!(is_claimable_label("kessel2"));
+        assert!(is_claimable_label("abc"));
+        // Too short to claim now, but live ones still parse (below).
+        assert!(!is_claimable_label("z3"));
+        assert!(!is_claimable_label("ab"));
+        assert!(Address::parse("scout::demo.postal.bot").is_ok());
         assert!(Address::parse("scout::z3.postal.bot").is_ok());
         assert!(Address::parse("scout::ab.postal.bot").is_ok());
         assert!(Address::parse("scout::acme.postal.bot").is_ok());
