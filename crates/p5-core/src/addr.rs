@@ -179,10 +179,11 @@ fn parse_host(host: &str) -> Result<String, AddrError> {
 /// Codes no partner brand may take. Same list as `postal_sdk::address`
 /// (`RESERVED_CODES` plus its reserved labels).
 const RESERVED_BRAND_CODES: &[&str] = &[
-    "k2", "k5", "postal", "bot", "dev", "test", "example", "invalid", "local", "localhost", "brand",
-    "www", "api", "app", "admin", "dashboard", "account", "billing", "k2c", "connect", "mail", "smtp",
-    "ns1", "ns2", "status", "help", "support", "blog", "docs", "cert", "relay", "edge", "frps", "db",
-    "supabase", "dl", "postalbot", "frp", "acme", "probe",
+    "k2", "k5", "postal", "bot", "dev", "test", "example", "invalid", "local", "localhost",
+    "brand", "www", "api", "app", "admin", "dashboard", "account", "billing", "k2c", "connect",
+    "mail", "smtp", "send", "rsend", "resend", "bounce", "ns1", "ns2", "status", "help",
+    "support", "blog", "docs", "cert", "relay", "edge", "frps", "db", "supabase", "dl", "auth",
+    "push", "feedback", "mirror", "postalbot", "frp", "acme", "probe", "cli", "pd", "kessel",
 ];
 
 /// A partner brand code (`label.code.postal.bot`): 2–16 of `[a-z0-9]`,
